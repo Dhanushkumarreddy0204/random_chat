@@ -1,0 +1,34 @@
+config:
+  target: "http://localhost:5000"
+  phases:
+    - duration: 60
+      arrivalRate: 5
+      name: "Warm up"
+    - duration: 120
+      arrivalRate: 10
+      name: "Sustained load"
+  engines:
+    socketio:
+      v: 2
+      # transport: "websocket" # Optional
+  packet:
+    # Custom packet logic if needed
+    
+scenarios:
+  - name: "Join and Chat"
+    engine: socketio
+    flow:
+      - emit:
+          channel: "join_queue"
+          data: { type: "DUO" }
+      - think: 1
+      # Wait for match (implicit in real user, difficult in artillery basic)
+      # Simulating message sending assuming match eventually happens or just load testing the socket server
+      - loop:
+        - emit:
+            channel: "send_message"
+            data: { roomId: "dummy-load", message: "Load test message" }
+        - think: 2
+        count: 5
+      - emit:
+          channel: "leave_queue"

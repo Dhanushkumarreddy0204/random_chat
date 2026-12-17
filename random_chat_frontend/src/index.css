@@ -1,0 +1,14 @@
+@import "tailwindcss";
+@config "../tailwind.config.js";
+
+@layer base {
+
+  html,
+  body {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-subtle-gradient text-text-main antialiased font-sans;
+  }
+}
