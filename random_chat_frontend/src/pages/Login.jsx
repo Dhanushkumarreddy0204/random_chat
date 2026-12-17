@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../context/hooks';
 
 const Login = () => {
     const [formData, setFormData] = useState({
@@ -9,16 +9,13 @@ const Login = () => {
     });
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
-    const [formValid, setFormValid] = useState(false);
 
     // AuthContext hook
     const { login } = useAuth();
 
     const { email, password } = formData;
 
-    useEffect(() => {
-        setFormValid(email.trim() !== '' && password.trim() !== '');
-    }, [email, password]);
+    const formValid = Boolean(email.trim() && password.trim());
 
     const onChange = (e) => {
         setFormData((prevState) => ({
@@ -95,7 +92,7 @@ const Login = () => {
                                 <label className="block text-sm font-semibold text-text-main" htmlFor="password">
                                     Password
                                 </label>
-                                <Link to="#" className="text-xs font-medium text-brand hover:text-brand-dark transition-colors">
+                                <Link to="/recover" className="text-xs font-medium text-brand hover:text-brand-dark transition-colors">
                                     Forgot Password?
                                 </Link>
                             </div>

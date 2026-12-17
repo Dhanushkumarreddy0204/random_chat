@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { useAuth } from '../context/AuthContext';
-import { useChat } from '../context/ChatContext';
+import { useAuth } from '../context/hooks';
+import { useChat } from '../context/hooks';
 
 export default function ChatRoom() {
     const { user } = useAuth();

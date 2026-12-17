@@ -8,7 +8,7 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     strategy:
       matrix:
@@ -31,6 +31,9 @@ jobs:
 
     - name: Install dependencies
       working-directory: random_chat_backend
+      # Artillery pulls in Playwright, but the backend Jest tests don't use a browser.
+      env:
+        PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
       run: npm ci
 
     - name: Run Tests

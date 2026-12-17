@@ -25,6 +25,8 @@ const userSchema = new mongoose.Schema({
         type: String,
         required: [true, 'Password is required']
     },
+    recoveryHash: { type: String, select: false },
+    sessionVersion: { type: Number, default: 0 },
     isVerified: {
         type: Boolean,
         default: false

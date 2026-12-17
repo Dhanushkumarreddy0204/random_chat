@@ -1,7 +1,7 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
 
-const SocketContext = createContext({ socket: null, connected: false, connectionError: '' });
+import { SocketContext } from './hooks';
 
 export function SocketProvider({ user, children }) {
     const [socket, setSocket] = useState(null);
@@ -16,6 +16,7 @@ export function SocketProvider({ user, children }) {
             transports: ['websocket']
         });
         connection.on('connect', () => {
+            setSocket(connection);
             setConnectionError('');
             setConnected(true);
         });
@@ -24,7 +25,6 @@ export function SocketProvider({ user, children }) {
             setConnected(false);
             setConnectionError(connection.active ? 'Chat connection interrupted.' : error.message);
         });
-        setSocket(connection);
         return () => {
             connection.disconnect();
             setSocket(null);
@@ -39,7 +39,3 @@ export function SocketProvider({ user, children }) {
         </SocketContext.Provider>
     );
 }
-
-export const useSocket = () => useContext(SocketContext).socket;
-export const useIsSocketConnected = () => useContext(SocketContext).connected;
-export const useSocketStatus = () => useContext(SocketContext);

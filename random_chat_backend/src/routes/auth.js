@@ -17,4 +17,8 @@ router.post('/signup', authLimiter, validate('signup'), signup);
 // @access  Public
 router.post('/login', authLimiter, validate('login'), login);
 
+const recovery = require('../controllers/recovery');
+router.post('/recovery-code', authLimiter, require('../middleware/authMiddleware'), recovery.issue);
+router.post('/reset-password', authLimiter, recovery.reset);
+
 module.exports = router;

@@ -34,7 +34,8 @@ const globalLimiterConfig = {
 
 const authLimiterConfig = {
     windowMs: 60 * 60 * 1000, // 1 hour
-    max: 10, // Limit each IP to 10 failed login attempts (approx)
+    max: 10,
+    skipSuccessfulRequests: true, // Count failed authentication attempts only.
     message: { success: false, message: 'Too many login attempts, please try again after an hour' }
 };
 

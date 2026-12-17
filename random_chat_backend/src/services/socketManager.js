@@ -26,7 +26,22 @@ class SocketManager {
         this.mutex = new Mutex();
         this.waiting = new Map();
         this.grace = new Map();
+        this.skipped = new Map();
         io.on('connection', socket => this.connect(socket));
+    }
+
+    async shutdown() {
+        this.stopping = true;
+        this.io.disconnectSockets(true);
+        await this.mutex.runExclusive(async () => {
+            for (const timer of this.grace.values()) clearTimeout(timer);
+            this.grace.clear();
+            for (const id of this.waiting.keys()) await this.removeWaiting(id);
+            for (const [roomId, room] of Object.entries(rooms.rooms)) {
+                await this.close(roomId, { userId: room.users[0] }, 'ABANDONED');
+            }
+            this.skipped.clear();
+        });
     }
 
     connect(socket) {
@@ -84,12 +99,16 @@ class SocketManager {
         handle('discard_chat', data => this.finish(socket, getRoomId(data), false), 'chat_discarded');
         handle('end-chat', data => this.exit(socket, getRoomId(data)));
         handle('leave-room', data => this.exit(socket, getRoomId(data)));
-        handle('skip_chat', async (data, reply) => {
+        handle('skip_chat', async (data) => {
             const roomId = getRoomId(data);
             const room = this.activeRoom(socket, roomId);
             if (!room) return fail('This room has ended.');
             await this.close(roomId, socket.user, 'SKIPPED');
-            return this.enqueue(socket, room.mode, undefined, reply, room.event);
+            // Require a new join and exclude the previous partners for five minutes.
+            for (const id of room.users) {
+                if (id !== userId) this.skipped.set([userId, id].sort().join(':'), Date.now() + 300_000);
+            }
+            return ok({ roomId, state: UserState.IDLE });
         }, 'chat_skipped');
         handle('report_user', data => this.safety(socket, data, false));
         handle('block_user', data => this.safety(socket, data, true));
@@ -120,7 +139,7 @@ class SocketManager {
     }
 
     run(task, reply) {
-        this.mutex.runExclusive(task).catch(error => {
+        this.mutex.runExclusive(() => this.stopping ? undefined : task()).catch(error => {
             logger.error({ msg: 'Chat operation failed', error: error.message });
             reply?.(fail('Could not complete that request. Try again.'));
         });
@@ -157,12 +176,12 @@ class SocketManager {
         return ok({ state: UserState.IDLE });
     }
 
-    async enqueue(socket, type, code, reply, existingEvent) {
+    async enqueue(socket, type, code, reply) {
         const { userId, username } = socket.user;
         if (!Object.hasOwn(ROOM_LIMITS, type) || !users.canJoinQueue(userId)) {
             return fail('You cannot join that queue right now.');
         }
-        const event = existingEvent || (code ? getEvent(code) : undefined);
+        const event = code ? getEvent(code) : undefined;
         if (code && (socket.lastInviteAttempt || 0) + 1500 > Date.now()) return fail('Wait a moment and try again.');
         if (code) socket.lastInviteAttempt = Date.now();
         if ((code && !event) || (event && type !== 'DUO')) return fail('That event code is invalid.');
@@ -218,6 +237,13 @@ class SocketManager {
         const ids = eligible.map(candidate => candidate.userId);
         const blocks = await Block.find({ owner: { $in: ids }, target: { $in: ids } }).select('owner target').lean();
         const excluded = new Set(blocks.flatMap(({ owner, target }) => [`${owner}:${target}`, `${target}:${owner}`]));
+        for (const [pair, until] of this.skipped) {
+            if (until <= Date.now()) this.skipped.delete(pair);
+            else {
+                excluded.add(pair);
+                excluded.add(pair.split(':').reverse().join(':'));
+            }
+        }
         for (let start = 0; start <= eligible.length - ROOM_LIMITS[type]; start += 1) {
             const group = [eligible[start]];
             for (const candidate of eligible.slice(start + 1)) {

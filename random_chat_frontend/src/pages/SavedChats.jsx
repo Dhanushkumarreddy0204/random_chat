@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api/axios';
 import { deleteChats } from '../api/chat';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/hooks';
 
 const date = value => new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 

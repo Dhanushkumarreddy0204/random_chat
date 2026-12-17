@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider, useAuth } from './context/AuthContext';
+import { AuthProvider } from './context/AuthContext';
+import { useAuth } from './context/hooks';
 import { SocketProvider } from './context/SocketContext';
 import { ChatProvider } from './context/ChatContext';
 import PublicRoute from './components/PublicRoute';
@@ -13,6 +14,8 @@ import WaitingRoom from './pages/WaitingRoom';
 import ChatRoom from './pages/ChatRoom';
 import SavedChats from './pages/SavedChats';
 import EventReports from './pages/EventReports';
+import Recovery from './pages/Recovery';
+import Policy from './pages/Policy';
 import './App.css';
 
 function AppContent() {
@@ -22,7 +25,10 @@ function AppContent() {
     <SocketProvider key={user?.id || user?._id || 'guest'} user={user}>
       <ChatProvider>
         <Routes>
-          {/* Public Routes */}
+          <Route path="/terms" element={<Policy />} />
+          <Route path="/privacy" element={<Policy privacy />} />
+          <Route path="/recover" element={<PublicRoute><Recovery /></PublicRoute>} />
+          <Route path="/backup" element={<ProtectedRoute><Recovery setup /></ProtectedRoute>} />
           <Route path="/signup" element={
             <PublicRoute>
               <Signup />
@@ -75,8 +81,9 @@ function AppContent() {
 }
 
 function App() {
+  // Keep navigation and chat state in one render so ChatGuard cannot override Save and leave.
   return (
-    <Router>
+    <Router unstable_useTransitions={false}>
       <AuthProvider>
         <AppContent />
       </AuthProvider>

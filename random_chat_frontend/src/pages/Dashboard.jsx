@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import api from '../api/axios';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
-import { useChat } from '../context/ChatContext';
+import { useAuth } from '../context/hooks';
+import { useChat } from '../context/hooks';
 
 const modes = [
     { type: 'DUO', name: 'Duo', size: '2 people', icon: 'forum', description: 'A one-to-one conversation with someone new.' },
@@ -14,6 +15,11 @@ export default function Dashboard() {
     const { joinQueue, ready, busy, connectionError } = useChat();
     const [code, setCode] = useState('');
     const [error, setError] = useState('');
+
+    const [eventsEnabled, setEventsEnabled] = useState(false);
+    useEffect(() => {
+        api.get('/health').then(({ data }) => setEventsEnabled(data.eventsEnabled)).catch(() => setEventsEnabled(false));
+    }, []);
 
     async function start(type, inviteCode) {
         setError('');
@@ -55,13 +61,17 @@ export default function Dashboard() {
                         </article>
                     ))}
                 </div>
-                <section className="rc-card rc-event">
+                {eventsEnabled && <section className="rc-card rc-event">
                     <div><h2>Join an event</h2><p>Enter a code from your organizer to meet someone at the same event.</p></div>
                     <form onSubmit={e => { e.preventDefault(); start('DUO', code.trim()); }}>
                         <input className="rc-input" aria-label="Event code" placeholder="Event code" value={code}
                             onChange={e => setCode(e.target.value)} maxLength={128} autoComplete="off" />
                         <button className="rc-button" disabled={!ready || busy || !code.trim()}>Join event</button>
                     </form>
+                </section>}
+                <section className="rc-card rc-event">
+                    <div><h2>Account recovery</h2><p>Save a one-time code now in case you forget your password.</p></div>
+                    <Link className="rc-button rc-secondary" to="/backup">Set up recovery</Link>
                 </section>
             </div>
         </main>

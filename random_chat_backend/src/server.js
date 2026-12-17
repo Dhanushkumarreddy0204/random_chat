@@ -33,7 +33,9 @@ const io = new Server(server, {
 // Initialize Socket Manager
 const socketAuth = require('./middleware/socketAuth');
 io.use(socketAuth);
-new SocketManager(io);
+const manager = new SocketManager(io);
+server.shutdownChats = () => manager.shutdown();
+app.set('io', io);
 
 // Middleware
 app.use(helmet(helmetConfig)); // [NEW] Security Headers
@@ -88,6 +90,7 @@ app.get('/api/health', (req, res) => {
     res.status(200).json({
         success: true,
         message: 'Server is running',
+        eventsEnabled: Boolean(process.env.CHAT_EVENT_ID && process.env.CHAT_EVENT_NAME && process.env.CHAT_EVENT_CODE),
         timestamp: new Date().toISOString(),
         uptime: process.uptime()
     });
@@ -133,11 +136,21 @@ app.use((err, req, res, next) => {
     });
 });
 
-if (require.main === module) {
-    connectDB().then(() => server.listen(PORT, () => {
-        console.log(`🚀 Server running on http://localhost:${PORT}`);
-        console.log(`📝 Environment: ${process.env.NODE_ENV}`);
-    }));
-}
+server.start = async ({ host, flushDatabase, stopDatabase } = {}) => {
+    await connectDB();
+    const shutdown = async () => {
+        server.close();
+        await server.shutdownChats();
+        io.close();
+        await flushDatabase?.();
+        await require('mongoose').disconnect();
+        await stopDatabase?.();
+    };
+    process.once('SIGINT', shutdown);
+    process.once('SIGTERM', shutdown);
+    server.listen(PORT, host, () => console.log(`Chat API listening on port ${PORT}`));
+};
+
+if (require.main === module) server.start();
 
 module.exports = server;

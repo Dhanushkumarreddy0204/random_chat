@@ -5,9 +5,9 @@ const bcrypt = require('bcryptjs');
 const canModerate = user => String(user._id) === process.env.CHAT_MODERATOR_ID;
 
 // Generate JWT token
-const generateToken = (userId, username) => {
+const generateToken = (userId, username, version) => {
     return jwt.sign(
-        { userId, username },
+        { userId, username, version },
         process.env.JWT_SECRET,
         { expiresIn: '7d' } // Token expires in 7 days
     );
@@ -59,7 +59,7 @@ const signup = async (req, res) => {
         });
 
         // Generate token
-        const token = generateToken(user._id, user.username);
+        const token = generateToken(user._id, user.username, user.sessionVersion);
 
         res.status(201).json({
             success: true,
@@ -131,7 +131,7 @@ const login = async (req, res) => {
         }
 
         // Generate token
-        const token = generateToken(user._id, user.username);
+        const token = generateToken(user._id, user.username, user.sessionVersion);
 
         res.status(200).json({
             success: true,

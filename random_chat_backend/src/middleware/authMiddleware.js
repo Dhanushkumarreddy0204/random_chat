@@ -29,7 +29,7 @@ const authMiddleware = async (req, res, next) => {
         // Find user and attach to request object
         const user = await User.findById(decoded.userId).select('-passwordHash');
 
-        if (!user) {
+        if (!user || user.sessionVersion !== (decoded.version ?? 0)) {
             return res.status(401).json({
                 success: false,
                 message: 'User not found. Token invalid.'

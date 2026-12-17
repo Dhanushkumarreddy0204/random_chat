@@ -1,5 +1,5 @@
 import { Navigate, useParams } from 'react-router-dom';
-import { useChat } from '../context/ChatContext';
+import { useChat } from '../context/hooks';
 
 export default function ChatGuard({ children, requiredStatus }) {
     const { roomId } = useParams();

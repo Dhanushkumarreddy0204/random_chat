@@ -3,10 +3,9 @@ const mongoose = require('mongoose');
 const connectDB = async () => {
     try {
         const conn = await mongoose.connect(process.env.MONGODB_URI, {
-            // These options are no longer needed in Mongoose 6+, but kept for compatibility
-            // useNewUrlParser: true,
-            // useUnifiedTopology: true,
+            serverSelectionTimeoutMS: 10000,
         });
+        await conn.connection.db.command({ ping: 1 });
 
 
         console.log(`✅ MongoDB connected successfully: ${conn.connection.host}`);
@@ -20,15 +19,11 @@ const connectDB = async () => {
             console.log('⚠️  MongoDB disconnected');
         });
 
-        // Graceful shutdown
-        process.on('SIGINT', async () => {
-            await mongoose.connection.close();
-            console.log('MongoDB connection closed due to app termination');
-            process.exit(0);
-        });
-
     } catch (error) {
-        console.error('❌ MongoDB connection failed:', error.message);
+        const dns = error.syscall === 'querySrv' || error.syscall === 'queryTxt';
+        console.error('MongoDB connection failed:', error.code || error.name,
+            dns ? 'Check DNS access to Atlas SRV/TXT records or use the Atlas-provided standard connection string.'
+                : 'Check MONGODB_URI, credentials and database network access.');
         process.exit(1);
     }
 };

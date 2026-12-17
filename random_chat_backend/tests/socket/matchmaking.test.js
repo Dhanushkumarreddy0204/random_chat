@@ -21,6 +21,23 @@ describe('Socket Matchmaking', () => {
         return { client, user };
     }
 
+    test('skip returns to idle and excludes the previous partner on rejoin', async () => {
+        const { client: a } = await connect('First');
+        const { client: b } = await connect('Second');
+        const { client: c } = await connect('Third');
+        const join = client => client.socket.emitWithAck('join_queue', { type: 'DUO' });
+        await join(a);
+        await join(b);
+        const { roomId } = await a.waitFor('match_found');
+        expect(await a.socket.emitWithAck('skip_chat', { roomId })).toMatchObject({ success: true });
+        await join(b);
+        expect(await a.socket.emitWithAck('request_sync')).toMatchObject({ state: 'IDLE' });
+        await join(a);
+        expect(await a.socket.emitWithAck('request_sync')).toMatchObject({ state: 'QUEUED' });
+        await join(c);
+        expect((await c.waitFor('match_found')).participants.map(p => p.username)).toEqual(['Second', 'Third']);
+    });
+
     test('matches event users separately and prevents rematches with a blocked person', async () => {
         process.env.CHAT_EVENT_ID = 'test-event';
         process.env.CHAT_EVENT_NAME = 'Test event';

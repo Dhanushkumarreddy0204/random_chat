@@ -63,7 +63,7 @@ const Signup = () => {
                             <span className="material-symbols-outlined text-2xl">shield</span>
                         </div>
                         <h1 className="text-2xl font-serif font-bold text-text-main mb-2">Create Account</h1>
-                        <p className="text-text-secondary text-sm">Secure. Private. Encrypted.</p>
+                        <p className="text-text-secondary text-sm">Meet new people in live text chats.</p>
                     </div>
 
                     {error && (
@@ -160,7 +160,7 @@ const Signup = () => {
                             </div>
                             <div className="ml-2 text-sm">
                                 <label htmlFor="terms" className="font-medium text-text-secondary select-none">
-                                    I agree to the <a href="#" className="text-brand hover:text-brand-dark font-semibold">Terms</a> and <a href="#" className="text-brand hover:text-brand-dark font-semibold">Privacy Policy</a>
+                                    I agree to the <a href="/terms" target="_blank" rel="noopener" className="text-brand hover:text-brand-dark font-semibold">Terms</a> and <a href="/privacy" target="_blank" rel="noopener" className="text-brand hover:text-brand-dark font-semibold">Privacy Policy</a>
                                 </label>
                             </div>
                         </div>

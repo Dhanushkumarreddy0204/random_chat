@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useChat } from '../context/ChatContext';
+import { useChat } from '../context/hooks';
 import PairFlip from '../components/PairFlip';
 
 const sizes = { DUO: 2, TRIO: 3, GROUP: 4 };

@@ -1,8 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useSocketStatus } from './SocketContext';
+import { useSocketStatus } from './hooks';
 
-const ChatContext = createContext(null);
+import { ChatContext } from './hooks';
 const initial = { status: 'IDLE', messages: [], participants: [], count: 0 };
 const unavailable = { success: false, message: 'Connection interrupted. Try again.' };
 
@@ -127,7 +127,10 @@ export function ChatProvider({ children }) {
         <ChatContext.Provider value={{
             chat, busy, ready: Boolean(socket && ready && connected), connected, connectionError, joinQueue, leaveQueue, retryQueue,
             sendMessage: (message, clientId) => request('send_message', { roomId: chat.roomId, message, clientId }),
-            skipChat: () => act('skip_chat', { roomId: chat.roomId }, showQueue),
+            skipChat: () => act('skip_chat', { roomId: chat.roomId }, () => {
+                setChat(initial);
+                navigate('/dashboard', { replace: true });
+            }),
             reportUser: (target, reason) => act('report_user', { roomId: chat.roomId, target, reason }),
             blockUser: target => act('block_user', { roomId: chat.roomId, target }),
             finish
@@ -136,5 +139,3 @@ export function ChatProvider({ children }) {
         </ChatContext.Provider>
     );
 }
-
-export const useChat = () => useContext(ChatContext);

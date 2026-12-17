@@ -19,9 +19,10 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-    // Disconnect from the in-memory database
+    const server = require.cache[require.resolve('../src/server')]?.exports;
+    await server?.shutdownChats();
     await mongoose.disconnect();
-    await mongod.stop();
+    await mongod?.stop();
 });
 
 afterEach(async () => {

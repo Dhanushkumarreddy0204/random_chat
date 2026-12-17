@@ -1,12 +1,19 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { loginUser, getProfile } from '../api/auth';
 
-const AuthContext = createContext(null);
+import { AuthContext } from './hooks';
 
 export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
     const [isAuthenticated, setIsAuthenticated] = useState(false);
+
+    const logout = () => {
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        setUser(null);
+        setIsAuthenticated(false);
+    };
 
     useEffect(() => {
         const loadUser = async () => {
@@ -19,11 +26,11 @@ export const AuthProvider = ({ children }) => {
                         setUser(data.data.user);
                         setIsAuthenticated(true);
                     } else {
-                        handleLogout();
+                        logout();
                     }
                 } catch (error) {
                     console.error('Auth verification failed:', error);
-                    handleLogout();
+                    logout();
                 }
             } else {
                 setLoading(false);
@@ -47,22 +54,9 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
-    const logout = () => {
-        handleLogout();
-    };
-
-    const handleLogout = () => {
-        localStorage.removeItem('token');
-        localStorage.removeItem('user'); // Clean up legacy
-        setUser(null);
-        setIsAuthenticated(false);
-    };
-
     return (
         <AuthContext.Provider value={{ user, login, logout, isAuthenticated, loading }}>
             {children}
         </AuthContext.Provider>
     );
 };
-
-export const useAuth = () => useContext(AuthContext);

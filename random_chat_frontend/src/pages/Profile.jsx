@@ -9,24 +9,23 @@ function Profile() {
     const navigate = useNavigate();
 
     useEffect(() => {
-        fetchProfile();
-    }, []);
-
-    const fetchProfile = async () => {
-        try {
-            const response = await getProfile();
-            setUser(response.data.user);
-        } catch (err) {
-            setError(err.message || 'Failed to load profile');
-            // Redirect to login if unauthorized
-            if (err.message?.includes('token') || err.message?.includes('Access denied')) {
-                removeToken();
-                navigate('/login');
+        async function fetchProfile() {
+            try {
+                const response = await getProfile();
+                setUser(response.data.user);
+            } catch (err) {
+                setError(err.message || 'Failed to load profile');
+                // Redirect to login if unauthorized
+                if (err.message?.includes('token') || err.message?.includes('Access denied')) {
+                    removeToken();
+                    navigate('/login');
+                }
+            } finally {
+                setLoading(false);
             }
-        } finally {
-            setLoading(false);
         }
-    };
+        fetchProfile();
+    }, [navigate]);
 
     const handleLogout = () => {
         removeToken();

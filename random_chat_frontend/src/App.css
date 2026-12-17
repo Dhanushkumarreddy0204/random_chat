@@ -200,3 +200,10 @@
     .rc-event form { flex: 1 1 100%; }
     .rc-event .rc-input { width: auto; flex: 1 1 90px; }
 }
+
+.rc-layout.rc-reading { max-width: 560px; }
+.rc-reading :is(.rc-card, form, label, [role="status"]) { display: grid; gap: 16px; min-width: 0; }
+.rc-reading h1 { font-size: 1.65rem; font-weight: 800; }
+.rc-reading label { gap: 6px; font-weight: 600; }
+.rc-reading output { overflow-wrap: anywhere; padding: 14px; background: #f1f4f8; border-radius: 10px; }
+.rc-reading .rc-text { justify-self: start; }
