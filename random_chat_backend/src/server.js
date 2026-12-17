@@ -16,7 +16,11 @@ const profileRoutes = require('./routes/profile');
 const chatRoutes = require('./routes/chat');
 
 const app = express();
-const PORT = process.env.PORT || 5000;
+const PORT = Number(process.env.PORT || 5000);
+
+// Render terminates HTTPS at its reverse proxy. Trust that single hop so
+// IP-based API limits work rather than treating all users as one client.
+if (process.env.RENDER === 'true') app.set('trust proxy', 1);
 
 // Create HTTP server
 const http = require('http');
@@ -47,7 +51,6 @@ app.use(express.urlencoded({ extended: true }));
 app.use(mongoSanitize()); // Prevent NoSQL Injection
 app.use(xss());           // Clean XSS from body
 app.use(hpp());           // Prevent Parameter Pollution
-app.use('/api', globalLimiter); // Rate Limit API routes
 
 // [NEW] Telemetry
 const { correlationIdMiddleware, morganMiddleware, metricsMiddleware } = require('./config/express-telemetry');
@@ -80,16 +83,14 @@ if (process.env.NODE_ENV === 'development') {
     });
 }
 
-// API Routes
-app.use('/api/auth', authRoutes);
-app.use('/api/profile', profileRoutes);
-app.use('/api/chats', chatRoutes);
-
-// Health check endpoint
+// Health probes must not consume the public API rate limit.
+const databaseReady = () => require('mongoose').connection.readyState === 1;
 app.get('/api/health', (req, res) => {
-    res.status(200).json({
-        success: true,
-        message: 'Server is running',
+    const ready = databaseReady();
+    res.status(ready ? 200 : 503).json({
+        success: ready,
+        message: ready ? 'Server is running' : 'Database unavailable',
+        database: ready ? 'connected' : 'unavailable',
         eventsEnabled: Boolean(process.env.CHAT_EVENT_ID && process.env.CHAT_EVENT_NAME && process.env.CHAT_EVENT_CODE),
         timestamp: new Date().toISOString(),
         uptime: process.uptime()
@@ -97,13 +98,22 @@ app.get('/api/health', (req, res) => {
 });
 
 app.get('/ready', (req, res) => {
-    const mongoState = require('mongoose').connection.readyState;
-    if (mongoState === 1) {
+    if (databaseReady()) {
         res.status(200).send('OK');
     } else {
         res.status(503).send('Not Ready');
     }
 });
+
+// API Routes
+app.use('/api', globalLimiter);
+app.use('/api', (req, res, next) => {
+    if (!databaseReady()) return res.status(503).json({ success: false, message: 'Database temporarily unavailable. Please try again.' });
+    next();
+});
+app.use('/api/auth', authRoutes);
+app.use('/api/profile', profileRoutes);
+app.use('/api/chats', chatRoutes);
 
 // Root endpoint
 app.get('/', (req, res) => {
@@ -136,7 +146,9 @@ app.use((err, req, res, next) => {
     });
 });
 
-server.start = async ({ host, flushDatabase, stopDatabase } = {}) => {
+server.start = async ({ host = '0.0.0.0', flushDatabase, stopDatabase } = {}) => {
+    if (!process.env.JWT_SECRET?.trim()) throw new Error('JWT_SECRET is missing. Set a secure secret before starting the server.');
+    if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) throw new Error('PORT must be a valid TCP port number.');
     await connectDB();
     const shutdown = async () => {
         server.close();
@@ -148,9 +160,22 @@ server.start = async ({ host, flushDatabase, stopDatabase } = {}) => {
     };
     process.once('SIGINT', shutdown);
     process.once('SIGTERM', shutdown);
-    server.listen(PORT, host, () => console.log(`Chat API listening on port ${PORT}`));
+    await new Promise((resolve, reject) => {
+        server.once('error', reject);
+        server.listen(PORT, host, () => {
+            server.removeListener('error', reject);
+            console.log(`Chat API listening on port ${PORT}`);
+            resolve();
+        });
+    });
 };
 
-if (require.main === module) server.start();
+if (require.main === module) {
+    server.start().catch(async error => {
+        console.error('Backend startup failed:', error.message);
+        await require('mongoose').disconnect().catch(() => {});
+        process.exit(1);
+    });
+}
 
 module.exports = server;
