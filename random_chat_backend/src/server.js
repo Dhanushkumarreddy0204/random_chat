@@ -148,6 +148,9 @@ app.use((err, req, res, next) => {
 
 server.start = async ({ host = '0.0.0.0', flushDatabase, stopDatabase } = {}) => {
     if (!process.env.JWT_SECRET?.trim()) throw new Error('JWT_SECRET is missing. Set a secure secret before starting the server.');
+    if (process.env.NODE_ENV === 'production' && !process.env.CLIENT_URL?.trim()) {
+        throw new Error('CLIENT_URL is missing. Set it to the exact production frontend origin before starting the server.');
+    }
     if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) throw new Error('PORT must be a valid TCP port number.');
     await connectDB();
     const shutdown = async () => {

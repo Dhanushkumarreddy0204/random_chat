@@ -6,7 +6,7 @@ Use Node 22 and a running MongoDB instance. In `random_chat_backend`, set `MONGO
 
 ## Host the app
 
-For a frontend and backend on different origins, set `VITE_API_URL` to the backend HTTPS URL ending in `/api` and `VITE_SOCKET_URL` to the backend HTTPS origin before building. Set `CLIENT_URL` to the exact frontend origin and `NODE_ENV=production` on the backend. Same-origin hosting can use the default paths if the proxy forwards API and WebSocket traffic. The frontend host needs history fallback to `index.html` for client-side routes.
+For a frontend and backend on different origins, set `VITE_API_URL` to the backend HTTPS URL ending in `/api` and `VITE_SOCKET_URL` to the backend HTTPS origin before building. Set `CLIENT_URL` to the exact frontend origin and `NODE_ENV=production` on the backend. Express and Socket.IO both use this same allowlist; production startup requires `CLIENT_URL`. For Vercel, configure the two `VITE_` variables in the frontend project's environment settings and redeploy after changing them. Same-origin hosting can use the default paths if the proxy forwards API and WebSocket traffic. The frontend host needs history fallback to `index.html` for client-side routes.
 
 ## Run an event round
 

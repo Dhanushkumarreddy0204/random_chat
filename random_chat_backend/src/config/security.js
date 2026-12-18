@@ -39,9 +39,10 @@ const authLimiterConfig = {
     message: { success: false, message: 'Too many login attempts, please try again after an hour' }
 };
 
+const clientOrigin = process.env.CLIENT_URL?.trim();
 const corsConfig = {
     origin: isProduction
-        ? [process.env.CLIENT_URL || 'https://your-production-domain.com']
+        ? (clientOrigin ? [clientOrigin] : [])
         : localOrigins,
     methods: ['GET', 'POST', 'PUT', 'DELETE'],
     credentials: true
